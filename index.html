@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HIMADRI – IV Train Seat Booking</title>
+
+<style>
+:root{
+  --bg:#eef2ff;
+  --coach:#ffffff;
+  --available:#e0e7ff;
+  --selected:#22c55e;
+  --booked:#9ca3af;
+  --our:#60a5fa;
+  --border:#c7d2fe;
+  --divider:#e5e7eb;
+  --primary:#1e40af;
+}
+
+body{
+  margin:0;
+  font-family:"Segoe UI", Arial, sans-serif;
+  background:var(--bg);
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+
+/* ===== HEADER ===== */
+.iv-header{
+  background:linear-gradient(135deg,#1e40af,#2563eb);
+  color:white;
+  padding:32px 20px;
+  border-radius:20px;
+  margin-bottom:35px;
+  text-align:center;
+  box-shadow:0 12px 30px rgba(0,0,0,0.2);
+}
+
+.iv-title{
+  font-size:38px;
+  font-weight:800;
+  letter-spacing:4px;
+}
+
+.iv-subtitle{ font-size:20px; margin-top:6px; }
+.iv-places{ font-size:16px; margin-top:6px; opacity:0.9; }
+
+.iv-train{
+  margin-top:22px;
+  background:rgba(255,255,255,0.15);
+  padding:15px;
+  border-radius:14px;
+}
+
+/* ===== FORM ===== */
+label{ font-weight:600; }
+
+select{
+  padding:10px;
+  font-size:16px;
+  margin:10px 0 20px;
+  width:320px;
+}
+
+/* ===== COACH ===== */
+.coach{
+  background:var(--coach);
+  border-radius:18px;
+  padding:24px;
+  margin-bottom:55px;
+  box-shadow:0 12px 30px rgba(0,0,0,0.08);
+}
+
+.coach-title{
+  font-size:22px;
+  font-weight:600;
+  color:#1e3a8a;
+  margin-bottom:20px;
+}
+
+.coach-layout{
+  display:grid;
+  grid-template-columns:1fr 70px 0.7fr;
+  gap:20px;
+}
+
+.section{
+  padding-bottom:20px;
+  margin-bottom:20px;
+  border-bottom:2px dashed var(--divider);
+}
+
+.bay{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-bottom:10px;
+}
+
+.side{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+}
+
+.aisle{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#94a3b8;
+  font-weight:600;
+  letter-spacing:3px;
+}
+
+/* ===== SEAT ===== */
+.seat{
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px;
+  text-align:center;
+  font-size:12px;
+  cursor:pointer;
+  background:var(--available);
+  touch-action:manipulation; /* mobile fix */
+}
+
+.seat strong{ font-size:14px; }
+
+.seat small{
+  display:block;
+  margin-top:4px;
+  font-size:11px;
+}
+
+/* Selected seat */
+.seat.selected{
+  background:var(--selected);
+  color:white;
+  border:2px solid #16a34a;
+}
+
+/* Booked – Others */
+.seat.booked{
+  background:var(--booked);
+  color:white;
+  cursor:not-allowed;
+}
+
+/* Booked – Our Student */
+.seat.booked.our{
+  background:var(--our);
+  border:2px solid #2563eb;
+  color:white;
+}
+
+/* ===== BUTTON ===== */
+button{
+  padding:14px 34px;
+  font-size:16px;
+  background:var(--primary);
+  color:white;
+  border:none;
+  border-radius:14px;
+  cursor:pointer;
+}
+
+button:hover{ background:#1d4ed8; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- ===== HEADER ===== -->
+<div class="iv-header">
+  <div class="iv-title">HIMADRI</div>
+  <div class="iv-subtitle">Industrial Visit – ECE</div>
+  <div class="iv-places">Delhi • Agra • Kullu • Manali</div>
+  <div class="iv-train">
+    🚆 Mangala Lakshadweep Express [Shornur – HZM(Delhi)]<br>
+     Train number : 12617<br>
+    Departure: <b>Shornur 03:20 PM</b>
+  </div>
+</div>
+
+<!-- ===== NAME ===== -->
+<label>Select Your Name</label><br>
+<select id="nameSelect">
+  <option>Loading names…</option>
+</select>
+
+<script>
+/* ================= CONFIG ================= */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzH4pxrJ6shAusHvcHZCyDhJcP9rtSM1fIwawb-5SDxGblQR8PB22dGjXGbDXUK3fprnw/exec";
+/* ========================================== */
+
+let selectedSeat = null;
+
+/* ===== CREATE SEAT ===== */
+function makeSeat(row, ourNamesSet){
+  const seatNo   = row[0];
+  const type     = row[2];
+  const status   = row[3];
+  const bookedBy = row[4];
+
+  let d = document.createElement("div");
+  let label = `<strong>${seatNo}</strong><br>${type}`;
+
+  if(status === "Booked"){
+    let displayName = "Unknown";
+    let isOur = false;
+
+    if(bookedBy){
+      const key = bookedBy.trim().toLowerCase();
+      if(ourNamesSet.has(key)){
+        displayName = bookedBy;
+        isOur = true;
+      }
+    }
+
+    label += `<small>${displayName}</small>`;
+    d.className = "seat booked";
+    if(isOur) d.classList.add("our");
+
+  }else{
+    d.className = "seat";
+    d.onclick = () => {
+      document.querySelectorAll(".seat").forEach(s => s.classList.remove("selected"));
+      d.classList.add("selected");
+      selectedSeat = seatNo;
+    };
+  }
+
+  d.innerHTML = label;
+  return d;
+}
+
+/* ===== CREATE COACH ===== */
+function createCoach(coachName, allSeats, ourNamesSet){
+  const seats = allSeats.filter(r => r[1] === coachName);
+
+  let coach = document.createElement("div");
+  coach.className = "coach";
+  coach.innerHTML = `<div class="coach-title">${coachName} – Sleeper</div>`;
+
+  let layout = document.createElement("div");
+  layout.className = "coach-layout";
+
+  let left = document.createElement("div");
+  let aisle = document.createElement("div");
+  aisle.className = "aisle";
+  aisle.innerText = "AISLE";
+  let right = document.createElement("div");
+
+  let i = 0;
+  while(i < seats.length){
+    let section = document.createElement("div");
+    section.className = "section";
+
+    let bay1 = document.createElement("div");
+    bay1.className = "bay";
+    for(let j=0;j<3;j++) bay1.appendChild(makeSeat(seats[i++], ourNamesSet));
+
+    let bay2 = document.createElement("div");
+    bay2.className = "bay";
+    for(let j=0;j<3;j++) bay2.appendChild(makeSeat(seats[i++], ourNamesSet));
+
+    section.appendChild(bay1);
+    section.appendChild(bay2);
+    left.appendChild(section);
+
+    let side = document.createElement("div");
+    side.className = "section side";
+    for(let j=0;j<2;j++) side.appendChild(makeSeat(seats[i++], ourNamesSet));
+    right.appendChild(side);
+  }
+
+  layout.appendChild(left);
+  layout.appendChild(aisle);
+  layout.appendChild(right);
+  coach.appendChild(layout);
+  document.querySelector(".container").appendChild(coach);
+}
+
+/* ===== LOAD DATA ===== */
+fetch(SCRIPT_URL)
+.then(res => res.json())
+.then(data => {
+
+  const ourNamesSet = new Set(
+    data.names.map(n => n.trim().toLowerCase())
+  );
+
+  const select = document.getElementById("nameSelect");
+  select.innerHTML = `<option value="">Select your name</option>`;
+
+  data.names.forEach(name => {
+    let opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    select.appendChild(opt);
+  });
+
+  createCoach("S3", data.seats, ourNamesSet);
+  createCoach("S5", data.seats, ourNamesSet);
+  createCoach("S7", data.seats, ourNamesSet);
+});
+
+/* ===== CONFIRM ===== */
+function confirmSeat(){
+  if(!selectedSeat){ alert("Select a seat"); return; }
+  if(!nameSelect.value){ alert("Select your name"); return; }
+
+  let form = new FormData();
+  form.append("seat", selectedSeat);
+  form.append("name", nameSelect.value);
+
+  fetch(SCRIPT_URL,{ method:"POST", body:form })
+  .then(() => {
+    alert("Seat booked successfully!");
+    location.reload();
+  });
+}
+</script>
+
+<button onclick="confirmSeat()">CONFIRM SEAT</button>
+
+</div>
+</body>
+</html>
